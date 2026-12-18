@@ -657,11 +657,12 @@
 
     // --- KONEKSI PRINTER THERMAL BLUETOOTH & USB (ESC/POS) ---
     const printerState = {
-      type: null, // 'bluetooth' | 'usb'
+      type: null, // 'bluetooth' | 'usb' | 'serial'
       btDevice: null,
       btCharacteristic: null,
       usbDevice: null,
-      usbEndpoint: 1
+      usbEndpoint: 1,
+      serialPort: null
     };
 
     function updatePrinterStatusUI(connected, label = 'Belum Terhubung') {
@@ -678,7 +679,7 @@
 
     async function connectBluetoothPrinter() {
       if (!navigator.bluetooth) {
-        showToast('Browser tidak mendukung Web Bluetooth. Gunakan Chrome di Android/Desktop.', 'error');
+        showToast('Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome di Android/Desktop (HTTPS).', 'error');
         return;
       }
       try {
@@ -687,6 +688,8 @@
           acceptAllDevices: true,
           optionalServices: [
             '000018f0-0000-1000-8000-00805f9b34fb',
+            '0000ff00-0000-1000-8000-00805f9b34fb',
+            '0000fee7-0000-1000-8000-00805f9b34fb',
             'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
             '49535343-fe7d-4ae5-8fa9-9fafd205e455'
           ]
@@ -695,12 +698,16 @@
         const services = await server.getPrimaryServices();
         let targetChar = null;
         for (const service of services) {
-          const chars = await service.getCharacteristics();
-          targetChar = chars.find(c => c.properties.write || c.properties.writeWithoutResponse);
-          if (targetChar) break;
+          try {
+            const chars = await service.getCharacteristics();
+            targetChar = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+            if (targetChar) break;
+          } catch (innerErr) {
+            continue;
+          }
         }
         if (!targetChar) {
-          throw new Error('Karakteristik tulis (write) tidak ditemukan pada printer.');
+          throw new Error('Printer terhubung, namun jalur tulis data (BLE Write) tidak ditemukan.');
         }
         printerState.type = 'bluetooth';
         printerState.btDevice = device;
@@ -713,33 +720,73 @@
         updatePrinterStatusUI(true, `BT: ${device.name || 'Printer Thermal'}`);
         showToast('Printer Bluetooth berhasil terhubung!', 'success');
       } catch (err) {
-        showToast(`Bluetooth gagal: ${err.message || err}`, 'error');
+        if (err && err.name === 'NotFoundError') {
+          showToast('Pemilihan perangkat Bluetooth dibatalkan.', 'info');
+        } else {
+          showToast(`Bluetooth gagal: ${err.message || err}`, 'error');
+        }
       }
     }
 
     async function connectUsbPrinter() {
-      if (!navigator.usb) {
-        showToast('Browser tidak mendukung WebUSB. Gunakan Chrome/Edge terbaru.', 'error');
-        return;
-      }
-      try {
-        showToast('Membuka daftar perangkat USB...', 'info');
-        const device = await navigator.usb.requestDevice({ filters: [] });
-        await device.open();
-        if (device.configuration === null) {
-          await device.selectConfiguration(1);
+      // Coba WebUSB terlebih dahulu
+      if (navigator.usb) {
+        try {
+          showToast('Membuka daftar perangkat USB...', 'info');
+          const device = await navigator.usb.requestDevice({ filters: [] });
+          await device.open();
+          if (device.configuration === null) {
+            await device.selectConfiguration(1);
+          }
+          // Cari interface & endpoint OUT yang valid
+          let selectedIface = null;
+          let selectedEp = null;
+          for (const iface of device.configuration.interfaces) {
+            const alt = iface.alternate;
+            const epOut = alt.endpoints.find(ep => ep.direction === 'out');
+            if (epOut) {
+              selectedIface = iface;
+              selectedEp = epOut;
+              break;
+            }
+          }
+          if (!selectedIface || !selectedEp) {
+            throw new Error('Endpoint cetak USB (OUT) tidak ditemukan pada perangkat ini.');
+          }
+          await device.claimInterface(selectedIface.interfaceNumber);
+          printerState.type = 'usb';
+          printerState.usbDevice = device;
+          printerState.usbEndpoint = selectedEp.endpointNumber;
+          updatePrinterStatusUI(true, `USB: ${device.productName || 'Printer Thermal'}`);
+          showToast('Printer USB berhasil terhubung!', 'success');
+          return;
+        } catch (err) {
+          if (err && err.name === 'NotFoundError') {
+            showToast('Pemilihan perangkat USB dibatalkan.', 'info');
+            return;
+          }
+          console.warn('WebUSB gagal, mencoba Web Serial...', err);
         }
-        const iface = device.configuration.interfaces[0];
-        await device.claimInterface(iface.interfaceNumber);
-        const epOut = iface.alternate.endpoints.find(ep => ep.direction === 'out');
-        printerState.type = 'usb';
-        printerState.usbDevice = device;
-        printerState.usbEndpoint = epOut ? epOut.endpointNumber : 1;
-        updatePrinterStatusUI(true, `USB: ${device.productName || 'Printer Thermal'}`);
-        showToast('Printer USB berhasil terhubung!', 'success');
-      } catch (err) {
-        showToast(`USB gagal: ${err.message || err}`, 'error');
       }
+
+      // Fallback ke Web Serial API (printer USB-to-Serial / COM)
+      if (navigator.serial) {
+        try {
+          showToast('Mencoba koneksi USB Serial...', 'info');
+          const port = await navigator.serial.requestPort();
+          await port.open({ baudRate: 9600 });
+          printerState.type = 'serial';
+          printerState.serialPort = port;
+          updatePrinterStatusUI(true, 'USB Serial Terhubung');
+          showToast('Printer USB Serial berhasil terhubung!', 'success');
+          return;
+        } catch (err) {
+          showToast(`USB Serial gagal: ${err.message || err}`, 'error');
+          return;
+        }
+      }
+
+      showToast('Browser tidak mendukung WebUSB/Web Serial. Gunakan Chrome/Edge terbaru.', 'error');
     }
 
     async function disconnectPrinter() {
@@ -750,6 +797,9 @@
         if (printerState.type === 'usb' && printerState.usbDevice) {
           await printerState.usbDevice.close();
         }
+        if (printerState.type === 'serial' && printerState.serialPort) {
+          await printerState.serialPort.close();
+        }
       } catch (e) {
         console.warn(e);
       }
@@ -757,6 +807,7 @@
       printerState.btDevice = null;
       printerState.btCharacteristic = null;
       printerState.usbDevice = null;
+      printerState.serialPort = null;
       updatePrinterStatusUI(false, 'Belum Terhubung');
       showToast('Koneksi printer diputuskan.', 'info');
     }
@@ -846,13 +897,15 @@
 
     async function printViaThermal() {
       if (!printerState.type) {
-        showToast('Hubungkan printer Bluetooth atau USB terlebih dahulu!', 'error');
+        showToast('Printer BT/USB belum terhubung. Membuka dialog cetak browser...', 'info');
+        window.print();
         return;
       }
       try {
         const data = buildEscPosReceiptBytes();
         if (printerState.type === 'bluetooth' && printerState.btCharacteristic) {
-          const chunkSize = 100;
+          // Gunakan chunk 20 byte + jeda singkat agar kompatibel dengan semua printer BLE
+          const chunkSize = 20;
           for (let i = 0; i < data.length; i += chunkSize) {
             const slice = data.slice(i, i + chunkSize);
             if (printerState.btCharacteristic.properties.writeWithoutResponse) {
@@ -860,11 +913,16 @@
             } else {
               await printerState.btCharacteristic.writeValue(slice);
             }
+            await new Promise(resolve => setTimeout(resolve, 18));
           }
         } else if (printerState.type === 'usb' && printerState.usbDevice) {
           await printerState.usbDevice.transferOut(printerState.usbEndpoint, data);
+        } else if (printerState.type === 'serial' && printerState.serialPort?.writable) {
+          const writer = printerState.serialPort.writable.getWriter();
+          await writer.write(data);
+          writer.releaseLock();
         }
-        showToast('Perintah cetak ESC/POS berhasil dikirim!', 'success');
+        showToast('Struk berhasil dikirim ke printer thermal!', 'success');
       } catch (err) {
         showToast(`Gagal mencetak: ${err.message || err}`, 'error');
       }
