@@ -193,8 +193,14 @@
         <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold transition">
           Reset Default
         </button>
+        <button type="button" onclick="connectBluetoothPrinter()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold transition shadow flex items-center gap-1.5">
+          <span>📶</span> <span>Hubungkan BT</span>
+        </button>
+        <button type="button" onclick="printViaThermal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition shadow flex items-center gap-1.5">
+          <span>🖨️</span> <span>Cetak Thermal</span>
+        </button>
         <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold transition shadow flex items-center gap-1.5">
-          <span>🖨️</span> <span>Cetak Struk</span>
+          <span>📄</span> <span>Cetak Print</span>
         </button>
       </div>
     </div>
@@ -261,9 +267,28 @@
             <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
               <span>📄</span> <span>Cetak Browser</span>
             </button>
+            <button type="button" onclick="shareReceiptForIOS()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <span>📲</span> <span>Bagikan / Cetak iPhone</span>
+            </button>
+            <button type="button" onclick="copyReceiptPlainText()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <span>📋</span> <span>Salin Teks</span>
+            </button>
+            <button type="button" onclick="downloadReceiptImage()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <span>🖼️</span> <span>Unduh Gambar (PNG)</span>
+            </button>
             <button type="button" id="btn-disconnect-printer" onclick="disconnectPrinter()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold border border-red-200 transition">
               Putuskan
             </button>
+          </div>
+          <!-- Panel Bantuan Khusus iPhone / iOS (RPP02N dll) -->
+          <div id="ios-print-tip" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+            <div class="font-bold">💡 Anda menggunakan iPhone / iOS:</div>
+            <p>Apple tidak mengizinkan Safari/Chrome terhubung langsung ke Bluetooth printer (seperti <strong>RPP02N</strong>) tanpa aplikasi jembatan.</p>
+            <p><strong>Cara cetak paling cepat di iPhone:</strong></p>
+            <ol class="list-decimal list-inside space-y-0.5 ml-1">
+              <li>Klik tombol <strong>📲 Bagikan / Cetak iPhone</strong> di atas lalu pilih aplikasi printer Anda (mis. <em>Thermer</em>, <em>RawBT</em>, atau <em>RPP02</em>), <strong>atau</strong></li>
+              <li>Klik <strong>📋 Salin Teks</strong> lalu tempel di aplikasi printer Bluetooth Anda.</li>
+            </ol>
           </div>
           <!-- Panel Pengaturan Printer Wi-Fi / LAN -->
           <div id="wifi-config-panel" class="hidden mt-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs space-y-2">
@@ -730,7 +755,14 @@
 
     async function connectBluetoothPrinter() {
       if (!navigator.bluetooth) {
-        showToast('Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome di Android/Desktop (HTTPS).', 'error');
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const iosTip = document.getElementById('ios-print-tip');
+        if (iosTip) iosTip.classList.remove('hidden');
+        if (isIOS) {
+          showToast('iPhone tidak mendukung Web Bluetooth. Gunakan tombol "Bagikan / Cetak iPhone" atau "Salin Teks".', 'info');
+        } else {
+          showToast('Browser tidak mendukung Web Bluetooth. Gunakan Google Chrome di Android/Desktop (HTTPS).', 'error');
+        }
         return;
       }
       try {
@@ -990,6 +1022,127 @@
       } catch (err) {
         showToast(`Gagal mencetak: ${err.message || err}. Membuka cetak browser...`, 'error');
         window.print();
+      }
+    }
+
+    // --- HELPER KHUSUS IPHONE / IOS (RPP02N DLL) ---
+    function buildReceiptPlainText() {
+      const t = appState.template;
+      const m = t.topMeta || {};
+      const width = t.paperSize === '80mm' ? 42 : 32;
+      const sep = '-'.repeat(width);
+      const center = (str) => {
+        const s = String(str || '').trim();
+        if (s.length >= width) return s;
+        const pad = Math.floor((width - s.length) / 2);
+        return ' '.repeat(pad) + s;
+      };
+      const splitLine = (left, right) => {
+        const l = String(left || '');
+        const r = String(right || '');
+        const space = Math.max(1, width - l.length - r.length);
+        return l + ' '.repeat(space) + r;
+      };
+
+      const lines = [];
+      (t.headerLines || []).forEach(h => lines.push(center(h.text)));
+      lines.push(splitLine(`${m.shiftLabel || ''} ${m.shiftVal || ''}`.trim(), `${m.transLabel || ''} ${m.transVal || ''}`.trim()));
+      lines.push(splitLine(`${m.timeLabel || ''} ${m.dateVal || ''}`.trim(), `${m.clockVal || ''}`.trim()));
+      lines.push(sep);
+
+      const renderGroup = (list) => {
+        const colW = Math.min(18, Math.max(5, Number(t.labelColWidth) || 16));
+        (list || []).filter(f => f && f.visible).forEach(f => {
+          if (f.rowType === 'divider') {
+            lines.push(sep);
+          } else if (f.rowType === 'heading') {
+            lines.push(f.label || '');
+          } else if (f.rowType === 'splitLine') {
+            lines.push(splitLine(f.label || '', f.value || ''));
+          } else {
+            const lbl = String(f.label || '').padEnd(colW, ' ');
+            lines.push(`${lbl} ${f.separator || ':'} ${f.value || ''}`);
+          }
+        });
+      };
+
+      renderGroup(t.bodyFields);
+      lines.push(sep);
+      renderGroup(t.paymentFields);
+      lines.push(sep);
+      (t.footerLines || []).forEach(fl => lines.push(center(fl.text)));
+      return lines.join('\n');
+    }
+
+    async function copyReceiptPlainText() {
+      const text = buildReceiptPlainText();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Teks struk disalin! Tempel di aplikasi printer Bluetooth Anda.', 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+    }
+
+    async function shareReceiptForIOS() {
+      const text = buildReceiptPlainText();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Struk BBM Thermal',
+            text: text
+          });
+          showToast('Struk dibagikan ke aplikasi printer.', 'success');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      await copyReceiptPlainText();
+    }
+
+    function downloadReceiptImage() {
+      try {
+        const text = buildReceiptPlainText();
+        const lines = text.split('\n');
+        const is80 = appState.template.paperSize === '80mm';
+        const width = is80 ? 576 : 384; // Lebar dot standar printer thermal 80mm / 58mm
+        const fontSize = is80 ? 20 : 18;
+        const lineHeight = is80 ? 28 : 25;
+        const padX = 20;
+        const padY = 28;
+        const height = padY * 2 + lines.length * lineHeight;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = '#000000';
+        ctx.font = `600 ${fontSize}px "Courier New", Courier, monospace`;
+        ctx.textBaseline = 'top';
+
+        lines.forEach((line, i) => {
+          ctx.fillText(line, padX, padY + i * lineHeight);
+        });
+
+        const link = document.createElement('a');
+        link.download = `struk-bbm-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Gambar struk (PNG) berhasil diunduh! Siap dicetak unlimited.', 'success');
+      } catch (err) {
+        showToast('Gagal membuat gambar struk.', 'error');
       }
     }
 
@@ -1362,6 +1515,12 @@
       renderFieldGroupEditor('body', 'body-fields-editor');
       renderFieldGroupEditor('payment', 'payment-fields-editor');
       renderReceipt();
+
+      // Tampilkan tips cetak khusus jika dibuka dari iPhone/iPad
+      if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+        const iosTip = document.getElementById('ios-print-tip');
+        if (iosTip) iosTip.classList.remove('hidden');
+      }
     }
 
     window.addEventListener('DOMContentLoaded', syncAllUI);
