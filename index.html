@@ -252,12 +252,32 @@
             <button type="button" onclick="connectUsbPrinter()" class="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
               <span>🔌</span> <span>Hubungkan USB</span>
             </button>
+            <button type="button" onclick="toggleWifiPanel()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <span>📡</span> <span>Hubungkan Wi-Fi</span>
+            </button>
             <button type="button" id="btn-print-escpos" onclick="printViaThermal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
-              <span>🖨️</span> <span>Cetak via Bluetooth/USB</span>
+              <span>🖨️</span> <span>Cetak Print / Thermal</span>
+            </button>
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
+              <span>📄</span> <span>Cetak Browser</span>
             </button>
             <button type="button" id="btn-disconnect-printer" onclick="disconnectPrinter()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold border border-red-200 transition">
               Putuskan
             </button>
+          </div>
+          <!-- Panel Pengaturan Printer Wi-Fi / LAN -->
+          <div id="wifi-config-panel" class="hidden mt-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs space-y-2">
+            <div class="font-bold text-teal-900">Pengaturan Printer Thermal Wi-Fi / LAN (ESC/POS)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input type="text" id="inp-wifi-ip" placeholder="IP Printer / URL Server (mis. 192.168.1.100)" class="sm:col-span-6 border border-teal-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <input type="number" id="inp-wifi-port" value="9100" placeholder="Port" class="sm:col-span-2 border border-teal-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <button type="button" onclick="connectWifiPrinter()" class="sm:col-span-4 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-bold transition">
+                Simpan &amp; Hubungkan Wi-Fi
+              </button>
+            </div>
+            <p class="text-[10px] text-teal-800">
+              *Untuk printer Wi-Fi standar browser, gunakan jembatan print server lokal (HTTP/WebSocket) atau klik <strong>Cetak Browser</strong> jika printer sudah terpasang di Wi-Fi HP/PC (AirPrint / Mopria).
+            </p>
           </div>
           <p class="text-[10px] text-slate-500 mt-1.5">
             *Gunakan Google Chrome/Edge (Android/Desktop) melalui <strong>HTTPS</strong> (seperti GitHub Pages) agar Web Bluetooth &amp; WebUSB/Serial aktif.
@@ -473,23 +493,24 @@
           clockVal: '16:30:16'
         },
         bodyFields: [
-          { id: 'pump', label: 'Pulau/Pompa', value: '1', visible: true, bold: false, separator: ':', labelWidth: 12, offset: 0, rowGap: 0 },
-          { id: 'operator', label: 'Operator', value: 'TIA', visible: true, bold: false, separator: ':', labelWidth: 12, offset: 0, rowGap: 0 },
-          { id: 'fuelName', label: 'Jenis BBM', value: 'PERTAMAX', visible: true, bold: false, separator: ':', labelWidth: 12, offset: 0, rowGap: 0 },
-          { id: 'liter', label: 'Volume', value: '6,27 liter', visible: true, bold: false, separator: ':', labelWidth: 12, offset: 0, rowGap: 0 }
+          { id: 'b1', rowType: 'field', label: 'Pulau/Pompa', separator: ':', value: '1', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'b2', rowType: 'field', label: 'Operator', separator: ':', value: 'TIA', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'b3', rowType: 'field', label: 'Jenis BBM', separator: ':', value: 'PERTAMAX', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'b4', rowType: 'field', label: 'Volume', separator: ':', value: '6,27 liter', visible: true, bold: false, offset: 0, rowGap: 0 }
         ],
         paymentFields: [
-          { id: 'secPriceTitle', rowType: 'heading', label: 'Informasi Harga BBM (Rp/Liter)', value: '', visible: true, bold: false, separator: '', offset: 0, rowGap: 0 },
-          { id: 'priceNonSub', label: 'Harga Non Subsidi', value: '15,950', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'priceSub', label: 'Subsidi Pemerintah', value: '0', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'price', label: 'Harga Jual', value: '15,950', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'div1', rowType: 'divider', label: '', value: '', visible: true, bold: false, separator: '', offset: 0, rowGap: 0 },
-          { id: 'secTotalTitle', rowType: 'heading', label: 'Total Penjualan (Rp)', value: '', visible: true, bold: false, separator: '', offset: 0, rowGap: 0 },
-          { id: 'totalNonSub', label: 'Tanpa Subsidi', value: '100,000', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'totalSub', label: 'Subsidi Pemerintah', value: '0', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'total', label: 'Dibayar Konsumen', value: '100,000', visible: true, bold: false, separator: ':', offset: 0, rowGap: 0 },
-          { id: 'div2', rowType: 'divider', label: '', value: '', visible: true, bold: false, separator: '', offset: 0, rowGap: 0 },
-          { id: 'payMethod', rowType: 'splitLine', label: 'CASH', value: '100,000', visible: true, bold: false, separator: '', offset: 0, rowGap: 0 }
+          { id: 'p0', rowType: 'heading', label: 'Informasi Harga BBM (Rp/Liter)', value: '', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p1', rowType: 'field', label: 'Harga Non Subsidi', separator: ':', value: '15,950', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p2', rowType: 'field', label: 'Subsidi Pemerintah', separator: ':', value: '0', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p3', rowType: 'field', label: 'Harga Jual', separator: ':', value: '15,950', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'pd1', rowType: 'divider', label: '', value: '', visible: true, rowGap: 0 },
+          { id: 'p4', rowType: 'heading', label: 'Total Penjualan (Rp)', value: '', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p5', rowType: 'field', label: 'Tanpa Subsidi', separator: ':', value: '100,000', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p6', rowType: 'field', label: 'Subsidi Pemerintah', separator: ':', value: '0', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p7', rowType: 'field', label: 'Dibayar Konsumen', separator: ':', value: '100,000', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'pd2', rowType: 'divider', label: '', value: '', visible: true, rowGap: 0 },
+          { id: 'p8', rowType: 'heading', label: 'CASH', value: '', visible: true, bold: false, offset: 0, rowGap: 0 },
+          { id: 'p9', rowType: 'splitLine', label: '', value: '100,000', visible: true, bold: false, offset: 0, rowGap: 0 }
         ],
         footerLines: [
           { id: 'f1', text: 'Anda mendapat subsidi dari', bold: false },
@@ -499,6 +520,46 @@
           { id: 'f5', text: 'Subsidi secara bijak.', bold: false }
         ]
       };
+    }
+
+    // --- KONEKSI PRINTER THERMAL BLUETOOTH, USB & WI-FI (ESC/POS) ---
+    const printerState = {
+      type: null, // 'bluetooth' | 'usb' | 'serial' | 'wifi'
+      btDevice: null,
+      btCharacteristic: null,
+      usbDevice: null,
+      usbEndpoint: 1,
+      serialPort: null,
+      wifiIp: '',
+      wifiPort: '9100'
+    };
+
+    function toggleWifiPanel() {
+      const panel = document.getElementById('wifi-config-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      const savedIp = localStorage.getItem('struk_bbm_wifi_ip') || '';
+      const savedPort = localStorage.getItem('struk_bbm_wifi_port') || '9100';
+      const inpIp = document.getElementById('inp-wifi-ip');
+      const inpPort = document.getElementById('inp-wifi-port');
+      if (inpIp && !inpIp.value) inpIp.value = savedIp;
+      if (inpPort && !inpPort.value) inpPort.value = savedPort;
+    }
+
+    function connectWifiPrinter() {
+      const ip = (document.getElementById('inp-wifi-ip')?.value || '').trim();
+      const port = (document.getElementById('inp-wifi-port')?.value || '9100').trim();
+      if (!ip) {
+        showToast('Masukkan alamat IP atau URL printer Wi-Fi terlebih dahulu.', 'error');
+        return;
+      }
+      localStorage.setItem('struk_bbm_wifi_ip', ip);
+      localStorage.setItem('struk_bbm_wifi_port', port);
+      printerState.type = 'wifi';
+      printerState.wifiIp = ip;
+      printerState.wifiPort = port;
+      updatePrinterStatusUI(true, `Wi-Fi: ${ip}:${port}`);
+      showToast(`Printer Wi-Fi disetel ke ${ip}:${port}`, 'success');
     }
 
     const appState = {
@@ -655,16 +716,6 @@
       `;
     }
 
-    // --- KONEKSI PRINTER THERMAL BLUETOOTH & USB (ESC/POS) ---
-    const printerState = {
-      type: null, // 'bluetooth' | 'usb' | 'serial'
-      btDevice: null,
-      btCharacteristic: null,
-      usbDevice: null,
-      usbEndpoint: 1,
-      serialPort: null
-    };
-
     function updatePrinterStatusUI(connected, label = 'Belum Terhubung') {
       const badge = document.getElementById('printer-status-badge');
       const btnDisc = document.getElementById('btn-disconnect-printer');
@@ -808,6 +859,7 @@
       printerState.btCharacteristic = null;
       printerState.usbDevice = null;
       printerState.serialPort = null;
+      printerState.wifiIp = '';
       updatePrinterStatusUI(false, 'Belum Terhubung');
       showToast('Koneksi printer diputuskan.', 'info');
     }
@@ -921,10 +973,23 @@
           const writer = printerState.serialPort.writable.getWriter();
           await writer.write(data);
           writer.releaseLock();
+        } else if (printerState.type === 'wifi' && printerState.wifiIp) {
+          const targetUrl = /^https?:\/\//i.test(printerState.wifiIp)
+            ? printerState.wifiIp
+            : `http://${printerState.wifiIp}:${printerState.wifiPort || '9100'}/print`;
+          await fetch(targetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: data
+          });
+          showToast(`Perintah cetak dikirim ke Wi-Fi ${printerState.wifiIp}:${printerState.wifiPort}`, 'success');
+          return;
         }
         showToast('Struk berhasil dikirim ke printer thermal!', 'success');
       } catch (err) {
-        showToast(`Gagal mencetak: ${err.message || err}`, 'error');
+        showToast(`Gagal mencetak: ${err.message || err}. Membuka cetak browser...`, 'error');
+        window.print();
       }
     }
 
