@@ -1483,7 +1483,7 @@
     <div id="pr-msg" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"></div>
     <div id="pr-preview" class="hidden">
       <div class="font-bold mb-1.5">Preview yang akan dicetak</div>
-      <div class="bg-slate-200 rounded-xl p-3 flex justify-center max-h-72 overflow-y-auto"><img id="pr-img" alt="Preview struk" class="bg-white shadow max-w-full"></div>
+      <div class="bg-slate-300 rounded-xl p-4 flex justify-center max-h-[55vh] overflow-y-auto"><img id="pr-img" alt="Preview struk" class="bg-white shadow-lg w-full max-w-[340px]"></div>
       <label class="flex items-center gap-2 mt-2"><input type="checkbox" id="pr-text"><span>Mode teks (lebih cepat, logo gambar tidak dicetak)</span></label>
     </div>
     <p id="pr-hint" class="text-[11px] text-slate-500"></p>
@@ -1507,7 +1507,10 @@
     '0000fee7-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb',
     '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe5-0000-1000-8000-00805f9b34fb',
     '0000ae30-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
-    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455', '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f', '0000ffa0-0000-1000-8000-00805f9b34fb', '0000ffb0-0000-1000-8000-00805f9b34fb',
+    '0000ffc0-0000-1000-8000-00805f9b34fb', '0000ffd0-0000-1000-8000-00805f9b34fb', '0000ff10-0000-1000-8000-00805f9b34fb',
+    '0000ff20-0000-1000-8000-00805f9b34fb', '0000fe00-0000-1000-8000-00805f9b34fb', '0000fe20-0000-1000-8000-00805f9b34fb'
   ];
 
   /* ---------- Penyusun baris struk (dipakai mode teks & gambar) ---------- */
@@ -1520,8 +1523,8 @@
   }
   const gd = u => u ? Math.round((u < 0 ? Math.max(-6, u * 1.5) : Math.min(18, u * 2)) * 1.3) : 0;
 
-  function buildLines() {
-    const t = T(), m = t.topMeta || {}, w = t.paperSize === '80mm' ? 48 : 32, L = [];
+  function buildLines(cols) {
+    const t = T(), m = t.topMeta || {}, w = cols || (t.paperSize === '80mm' ? 48 : 32), L = [];
     const colW = Math.max(5, Math.min(22, +t.labelColWidth || 18));
     const pad = (s, al, off) => {
       const sp = al === 'center' ? Math.floor((w - s.length) / 2) : al === 'right' ? w - s.length : 0;
@@ -1568,8 +1571,11 @@
   const cat = a => { const o = new Uint8Array(a.reduce((n, y) => n + y.length, 0)); let p = 0; a.forEach(y => { o.set(y, p); p += y.length; }); return o; };
 
   function textBytes() {
-    const enc = new TextEncoder(), c = [B(0x1B, 0x40, 0x1B, 0x74, 0, 0x1B, 0x4D, 0)];
-    buildLines().forEach(l => {
+    const t = T(), cols = (t.paperSize === '80mm' ? 48 : 32) - 2, pw = (t.paperSize === '80mm' ? 576 : 384) - 24;
+    const enc = new TextEncoder();
+    // GS L / GS W = margin kiri-kanan 12 dot; ESC d 1 = spasi di atas
+    const c = [B(0x1B, 0x40, 0x1B, 0x74, 0, 0x1B, 0x4D, 0, 0x1D, 0x4C, 12, 0, 0x1D, 0x57, pw & 255, pw >> 8, 0x1B, 0x64, 1)];
+    buildLines(cols).forEach(l => {
       const n = Math.max(24, Math.min(90, 26 + l.g * 2));
       c.push(B(0x1B, 0x33, n, 0x1B, 0x45, l.b ? 1 : 0), enc.encode(l.t + '\n'));
     });
@@ -1577,33 +1583,39 @@
     return cat(c);
   }
 
-  async function imageBytes() {
-    const t = T(), w = t.paperSize === '80mm' ? 48 : 32, W = w * 12, lines = buildLines();
+  // S = skala (1 = ukuran cetak, 2 = preview/galeri yang tajam)
+  async function renderCanvas(S) {
+    const t = T(), cols = t.paperSize === '80mm' ? 48 : 32, W = cols * 12, M = 28, lines = buildLines(cols);
+    const cw = (W - 2 * M) / cols, fs = cw / 0.6;
     try { await document.fonts.load('20px "Courier Prime"'); await document.fonts.load('700 20px "Courier Prime"'); } catch (e) {}
     let logo = null, lw = 0, lg = 0;
     if (t.showLogo && t.customLogoDataUrl) {
       logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = t.customLogoDataUrl; });
-      if (logo) { lw = Math.min(W, Math.round((t.logoWidth || 140) * 1.3)); lg = Math.round(logo.height * lw / logo.width) + 10; }
+      if (logo) { lw = Math.min(W - 2 * M, Math.round((t.logoWidth || 140) * 1.3)); lg = Math.round(logo.height * lw / logo.width) + 12; }
     }
-    const lh = l => Math.max(22, 26 + 2 * l.g);
-    const H = Math.ceil((lg + lines.reduce((s, l) => s + lh(l), 0) + 40) / 8) * 8;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const x = cv.getContext('2d');
+    const base = Math.round(fs * 1.5), lh = l => Math.max(base - 4, base + 2 * l.g), top = 32;
+    const H = Math.ceil((top + lg + lines.reduce((s, l) => s + lh(l), 0) + 72) / 8) * 8;
+    const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
+    const x = cv.getContext('2d'); x.scale(S, S);
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
-    let y = 0;
-    if (logo) { x.drawImage(logo, (W - lw) / 2, 4, lw, lg - 10); y = lg; }
+    let y = top;
+    if (logo) { x.drawImage(logo, (W - lw) / 2, y, lw, lg - 12); y += lg; }
     lines.forEach(l => {
-      const h = lh(l);
-      x.font = `${l.b ? 700 : 400} 20px "Courier Prime","Courier New",monospace`;
-      x.fillText(l.t, 0, y + h / 2); y += h;
+      const hh = lh(l);
+      x.font = `${l.b ? 700 : 400} ${fs}px "Courier Prime","Courier New",monospace`;
+      x.fillText(l.t, M, y + hh / 2); y += hh;
     });
-    window.__lastCanvas = cv;
-    const d = x.getImageData(0, 0, W, H).data, bw = W / 8, out = [B(0x1B, 0x40)];
+    return cv;
+  }
+
+  async function imageBytes() {
+    const cv = await renderCanvas(1), W = cv.width, H = cv.height;
+    const d = cv.getContext('2d').getImageData(0, 0, W, H).data, bw = W / 8, out = [B(0x1B, 0x40)];
     for (let r0 = 0; r0 < H; r0 += 128) {
       const rh = Math.min(128, H - r0), buf = new Uint8Array(bw * rh);
       for (let r = 0; r < rh; r++) for (let c = 0; c < W; c++) {
         const i = ((r0 + r) * W + c) * 4;
-        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 150) buf[r * bw + (c >> 3)] |= 0x80 >> (c & 7);
+        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 190) buf[r * bw + (c >> 3)] |= 0x80 >> (c & 7);
       }
       out.push(B(0x1D, 0x76, 0x30, 0, bw & 255, bw >> 8, rh & 255, rh >> 8), buf);
     }
@@ -1677,6 +1689,7 @@
   const METHODS = [
     { id: 'bt', name: '📶 Bluetooth langsung', show: () => hasBT },
     { id: 'rawbt', name: '🅡 Lewat aplikasi RawBT (Android)', show: () => isAndroid },
+    { id: 'bluefy', name: '🧭 Bluetooth langsung via Bluefy (iPhone)', show: () => isIOS && !hasBT },
     { id: 'share', name: '📲 Bagikan ke aplikasi printer', show: () => true },
     { id: 'browser', name: '📄 Cetak biasa / AirPrint', show: () => true }
   ];
@@ -1686,18 +1699,12 @@
   function setMsg(h) { const m = $('pr-msg'); m.innerHTML = h; m.classList.toggle('hidden', !h); }
   function handleErr(e) {
     if (e && e.name === 'NotFoundError') { setMsg(''); return; }
-    if (e && e.message === 'NO_BLE_WRITE') { setMsg('Printer terhubung tetapi tidak membuka jalur BLE (jenis Bluetooth klasik/SPP). Pilih cara <b>Lewat aplikasi RawBT</b> (Android) atau <b>Bagikan ke aplikasi printer</b>.'); return; }
+    if (e && e.message === 'NO_BLE_WRITE') { setMsg('Printer terhubung tetapi tidak membuka jalur BLE (kemungkinan jenis Bluetooth klasik/SPP, yang tidak bisa dipakai browser, terutama di iPhone). Pilih <b>Lewat aplikasi RawBT</b> (Android) atau <b>Bagikan ke aplikasi printer</b>.'); return; }
     setMsg('Gagal menyambung: ' + escapeHTML((e && e.message) || e) + '. Dekatkan HP ke printer, matikan-nyalakan printer, lalu coba lagi.');
   }
-  function scaledCanvas() {
-    const c = window.__lastCanvas, s = document.createElement('canvas');
-    s.width = c.width * 2; s.height = c.height * 2;
-    const x = s.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, s.width, s.height);
-    return s;
-  }
-  const toBlob = () => new Promise(r => scaledCanvas().toBlob(r, 'image/png'));
+  const toBlob = async () => { const c = await renderCanvas(2); return new Promise(r => c.toBlob(r, 'image/png')); };
   const mkFile = b => new File([b], 'struk-bbm-' + Date.now() + '.png', { type: 'image/png' });
-  async function makePreview() { await imageBytes(); $('pr-img').src = scaledCanvas().toDataURL('image/png'); }
+  async function makePreview() { $('pr-img').src = (await renderCanvas(2)).toDataURL('image/png'); }
 
   async function refresh() {
     $('pr-methods').innerHTML = METHODS.filter(m => m.show()).map(m =>
@@ -1710,7 +1717,7 @@
     const go = $('pr-go'); go.disabled = !ok; go.classList.toggle('opacity-40', !ok);
     if (ok) { try { await makePreview(); } catch (e) {} }
     $('pr-hint').textContent = isIOS
-      ? (hasBT ? '' : 'iPhone: Safari tidak punya Bluetooth langsung. Pilih “Bagikan ke aplikasi printer” (Thermer, RawBT, dsb.) atau pakai browser Bluefy.')
+      ? (hasBT ? '' : 'iPhone: Safari tidak bisa Bluetooth langsung. Pilih “Bagikan ke aplikasi printer” (kirim gambar ke aplikasi printer Anda) atau “Bluefy”. Bluefy hanya bisa untuk printer BLE (Bluetooth 4.0+).')
       : 'Android: gunakan Chrome. Jika printer tidak bisa disambung langsung, pakai RawBT.';
   }
   async function listSaved() {
@@ -1756,6 +1763,10 @@
         const d = textBytes(); let s = '';
         for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
         location.href = 'rawbt:base64,' + btoa(s);
+      } else if (method === 'bluefy') {
+        const u = location.href.split('#')[0];
+        try { await navigator.clipboard.writeText(u); } catch (e) {}
+        showToast('Tautan disalin. Buka Bluefy, tempel di kolom alamat, lalu pilih Bluetooth langsung.', 'success');
       } else if (method === 'share') {
         await makePreview(); const f = mkFile(await toBlob());
         if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Struk BBM' });
