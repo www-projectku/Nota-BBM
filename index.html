@@ -193,16 +193,8 @@
         <button type="button" onclick="resetDefaultTemplate()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-semibold transition">
           Reset Default
         </button>
-        <button type="button" onclick="connectBluetoothPrinter()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold transition shadow flex items-center gap-1.5">
-          <span>📶</span> <span>Hubungkan BT</span>
-        </button>
-        <button type="button" onclick="printViaThermal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition shadow flex items-center gap-1.5">
-          <span>🖨️</span> <span>Cetak Thermal</span>
-        </button>
-        <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-bold transition shadow flex items-center gap-1.5">
-          <span>📄</span> <span>Cetak Print</span>
-        </button>
-      </div>
+        <button type="button" onclick="openPrintDialog()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition shadow flex items-center gap-1.5"><span>🖨️</span> <span>Cetak / Print</span></button>
+        </div>
     </div>
   </header>
 
@@ -243,70 +235,11 @@
           </button>
         </div>
 
-        <!-- KONEKSI PRINTER THERMAL BLUETOOTH & USB -->
-        <div class="pt-3 border-t border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-slate-700">Koneksi Printer Thermal (ESC/POS):</span>
-              <span id="printer-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300">Belum Terhubung</span>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" onclick="connectBluetoothPrinter()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>📶</span> <span>Hubungkan Bluetooth</span>
-            </button>
-            <button type="button" onclick="connectUsbPrinter()" class="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>🔌</span> <span>Hubungkan USB</span>
-            </button>
-            <button type="button" onclick="toggleWifiPanel()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>📡</span> <span>Hubungkan Wi-Fi</span>
-            </button>
-            <button type="button" id="btn-print-escpos" onclick="printViaThermal()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
-              <span>🖨️</span> <span>Cetak Print / Thermal</span>
-            </button>
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>📄</span> <span>Cetak Browser</span>
-            </button>
-            <button type="button" onclick="shareReceiptForIOS()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>📲</span> <span>Bagikan / Cetak iPhone</span>
-            </button>
-            <button type="button" onclick="copyReceiptPlainText()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>📋</span> <span>Salin Teks</span>
-            </button>
-            <button type="button" onclick="downloadReceiptImage()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold transition flex items-center gap-1.5 shadow-sm">
-              <span>🖼️</span> <span>Unduh Gambar (PNG)</span>
-            </button>
-            <button type="button" id="btn-disconnect-printer" onclick="disconnectPrinter()" class="hidden px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-semibold border border-red-200 transition">
-              Putuskan
-            </button>
-          </div>
-          <!-- Panel Bantuan Khusus iPhone / iOS (RPP02N dll) -->
-          <div id="ios-print-tip" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-            <div class="font-bold">💡 Anda menggunakan iPhone / iOS:</div>
-            <p>Apple tidak mengizinkan Safari/Chrome terhubung langsung ke Bluetooth printer (seperti <strong>RPP02N</strong>) tanpa aplikasi jembatan.</p>
-            <p><strong>Cara cetak paling cepat di iPhone:</strong></p>
-            <ol class="list-decimal list-inside space-y-0.5 ml-1">
-              <li>Klik tombol <strong>📲 Bagikan / Cetak iPhone</strong> di atas lalu pilih aplikasi printer Anda (mis. <em>Thermer</em>, <em>RawBT</em>, atau <em>RPP02</em>), <strong>atau</strong></li>
-              <li>Klik <strong>📋 Salin Teks</strong> lalu tempel di aplikasi printer Bluetooth Anda.</li>
-            </ol>
-          </div>
-          <!-- Panel Pengaturan Printer Wi-Fi / LAN -->
-          <div id="wifi-config-panel" class="hidden mt-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-200 text-xs space-y-2">
-            <div class="font-bold text-teal-900">Pengaturan Printer Thermal Wi-Fi / LAN (ESC/POS)</div>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <input type="text" id="inp-wifi-ip" placeholder="IP Printer / URL Server (mis. 192.168.1.100)" class="sm:col-span-6 border border-teal-300 rounded-lg px-2.5 py-1.5 bg-white">
-              <input type="number" id="inp-wifi-port" value="9100" placeholder="Port" class="sm:col-span-2 border border-teal-300 rounded-lg px-2.5 py-1.5 bg-white">
-              <button type="button" onclick="connectWifiPrinter()" class="sm:col-span-4 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-bold transition">
-                Simpan &amp; Hubungkan Wi-Fi
-              </button>
-            </div>
-            <p class="text-[10px] text-teal-800">
-              *Untuk printer Wi-Fi standar browser, gunakan jembatan print server lokal (HTTP/WebSocket) atau klik <strong>Cetak Browser</strong> jika printer sudah terpasang di Wi-Fi HP/PC (AirPrint / Mopria).
-            </p>
-          </div>
-          <p class="text-[10px] text-slate-500 mt-1.5">
-            *Gunakan Google Chrome/Edge (Android/Desktop) melalui <strong>HTTPS</strong> (seperti GitHub Pages) agar Web Bluetooth &amp; WebUSB/Serial aktif.
-          </p>
+        <!-- CETAK -->
+        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openPrintDialog()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition shadow flex items-center gap-2"><span>🖨️</span><span>Cetak / Print</span></button>
+          <span id="printer-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-300">Belum Terhubung</span>
+          <button type="button" id="btn-disconnect-printer" onclick="disconnectPrinter()" class="hidden px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold border border-red-200">Putuskan</button>
         </div>
       </section>
 
@@ -1525,5 +1458,330 @@
 
     window.addEventListener('DOMContentLoaded', syncAllUI);
   </script>
+<!-- ===== PATCH CETAK & BLUETOOTH ===== Tempel TEPAT SEBELUM </body> pada file struk Anda ===== -->
+<style id="patch-css">
+  @media print{ #pr-modal{display:none!important} }
+</style>
+<style id="page-style"></style>
+
+<div id="pr-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto p-4 shadow-2xl text-xs text-slate-700 space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-bold text-slate-900">🖨️ Cetak Struk</h3>
+      <button type="button" onclick="prClose()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+    </div>
+    <div>
+      <div class="font-bold mb-1.5">1. Pilih cara cetak</div>
+      <div id="pr-methods" class="grid gap-1.5"></div>
+    </div>
+    <div id="pr-bt" class="hidden space-y-1.5">
+      <div class="font-bold">2. Sambungkan printer Bluetooth</div>
+      <div id="pr-bt-status" class="font-semibold"></div>
+      <button type="button" onclick="prPair()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">🔍 Pilih &amp; Sambungkan Printer</button>
+      <div id="pr-saved" class="space-y-1.5"></div>
+    </div>
+    <div id="pr-msg" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900"></div>
+    <div id="pr-preview" class="hidden">
+      <div class="font-bold mb-1.5">Preview yang akan dicetak</div>
+      <div class="bg-slate-200 rounded-xl p-3 flex justify-center max-h-72 overflow-y-auto"><img id="pr-img" alt="Preview struk" class="bg-white shadow max-w-full"></div>
+      <label class="flex items-center gap-2 mt-2"><input type="checkbox" id="pr-text"><span>Mode teks (lebih cepat, logo gambar tidak dicetak)</span></label>
+    </div>
+    <p id="pr-hint" class="text-[11px] text-slate-500"></p>
+    <div class="grid grid-cols-2 gap-2 sticky bottom-0 bg-white pt-1">
+      <button type="button" onclick="prSave()" class="py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm">💾 Simpan ke Galeri</button>
+      <button type="button" id="pr-go" onclick="prGo()" disabled class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm opacity-40">🖨️ Cetak</button>
+    </div>
+  </div>
+</div>
+
+<script id="patch-js">
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const T = () => appState.template;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const MODE_KEY = 'struk_print_mode';
+  const getMode = () => localStorage.getItem(MODE_KEY) || 'image';
+  const SERVICES = [
+    '000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb',
+    '0000fee7-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb',
+    '0000fff0-0000-1000-8000-00805f9b34fb', '0000ffe5-0000-1000-8000-00805f9b34fb',
+    '0000ae30-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+    '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+  ];
+
+  /* ---------- Penyusun baris struk (dipakai mode teks & gambar) ---------- */
+  const asc = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E]/g, '?');
+  function wrap(s, w) {
+    const o = [];
+    while (s.length > w) { let k = s.lastIndexOf(' ', w); if (k < w * 0.4) k = w; o.push(s.slice(0, k).trimEnd()); s = s.slice(k).trimStart(); }
+    o.push(s); return o;
+  }
+  const gd = u => u ? Math.round((u < 0 ? Math.max(-6, u * 1.5) : Math.min(18, u * 2)) * 1.3) : 0;
+
+  function buildLines() {
+    const t = T(), m = t.topMeta || {}, w = t.paperSize === '80mm' ? 48 : 32, L = [];
+    const colW = Math.max(5, Math.min(22, +t.labelColWidth || 18));
+    const pad = (s, al, off) => {
+      const sp = al === 'center' ? Math.floor((w - s.length) / 2) : al === 'right' ? w - s.length : 0;
+      return ' '.repeat(Math.max(0, sp + (off || 0))) + s;
+    };
+    const put = (s, al, b, g, off) => wrap(asc(s), Math.max(8, w - Math.max(0, off || 0)))
+      .forEach(x => L.push({ t: pad(x, al, off).slice(0, w), b: !!b, g: g || 0 }));
+    const split = (a, c, ww) => { a = asc(a); c = asc(c); return a + ' '.repeat(Math.max(1, ww - a.length - c.length)) + c; };
+    const dash = g => L.push({ t: '-'.repeat(w), b: false, g: g || 0 });
+
+    if (t.showLogo && !t.customLogoDataUrl) put('PERTAMINA', 'center', true);
+    (t.headerLines || []).forEach(h => put(h.text, t.headerAlign || 'center', h.bold));
+
+    const mo = Math.max(0, (+t.globalOffset || 0) + (+t.topMetaOffset || 0));
+    const mg = gd((+t.globalRowGap || 0) + (+t.topMetaRowGap || 0));
+    const ml = (a, c) => L.push({ t: (' '.repeat(mo) + split(a, c, w - mo)).slice(0, w), b: false, g: mg });
+    ml(`${m.shiftLabel || ''} ${m.shiftVal || ''}`.trim(), `${m.transLabel || ''} ${m.transVal || ''}`.trim());
+    ml(`${m.timeLabel || ''} ${m.dateVal || ''}`.trim(), `${m.clockVal || ''}`.trim());
+    dash();
+
+    const group = (list, al, so, sg) => (list || []).filter(f => f && f.visible).forEach(f => {
+      const o = (+t.globalOffset || 0) + (+so || 0) + (+f.offset || 0);
+      const g = gd((+t.globalRowGap || 0) + (+sg || 0) + (+f.rowGap || 0));
+      if (f.rowType === 'divider') return dash(g);
+      if (f.rowType === 'heading') return put(f.label, al, f.bold, g, o);
+      if (f.rowType === 'splitLine') {
+        const oo = Math.max(0, o);
+        return L.push({ t: (' '.repeat(oo) + split(f.label || '', f.value || '', w - oo)).slice(0, w), b: !!f.bold, g });
+      }
+      const cw = Math.min(colW, Math.floor(w * 0.6));
+      const lbl = asc(f.label || '').slice(0, cw).padEnd(cw);
+      put(`${lbl} ${asc(f.separator || ':')} ${f.value || ''}`, al, f.bold, g, o);
+    });
+    group(t.bodyFields, t.bodyAlign || 'left', t.bodyOffset, t.bodyRowGap);
+    dash();
+    group(t.paymentFields, t.paymentAlign || 'left', t.paymentOffset, t.paymentRowGap);
+    dash();
+    (t.footerLines || []).forEach(f => put(f.text, t.footerAlign || 'center', f.bold));
+    return L;
+  }
+
+  /* ---------- ESC/POS: teks & raster gambar ---------- */
+  const B = (...x) => Uint8Array.from(x);
+  const cat = a => { const o = new Uint8Array(a.reduce((n, y) => n + y.length, 0)); let p = 0; a.forEach(y => { o.set(y, p); p += y.length; }); return o; };
+
+  function textBytes() {
+    const enc = new TextEncoder(), c = [B(0x1B, 0x40, 0x1B, 0x74, 0, 0x1B, 0x4D, 0)];
+    buildLines().forEach(l => {
+      const n = Math.max(24, Math.min(90, 26 + l.g * 2));
+      c.push(B(0x1B, 0x33, n, 0x1B, 0x45, l.b ? 1 : 0), enc.encode(l.t + '\n'));
+    });
+    c.push(B(0x1B, 0x45, 0, 0x1B, 0x32, 0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0));
+    return cat(c);
+  }
+
+  async function imageBytes() {
+    const t = T(), w = t.paperSize === '80mm' ? 48 : 32, W = w * 12, lines = buildLines();
+    try { await document.fonts.load('20px "Courier Prime"'); await document.fonts.load('700 20px "Courier Prime"'); } catch (e) {}
+    let logo = null, lw = 0, lg = 0;
+    if (t.showLogo && t.customLogoDataUrl) {
+      logo = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = t.customLogoDataUrl; });
+      if (logo) { lw = Math.min(W, Math.round((t.logoWidth || 140) * 1.3)); lg = Math.round(logo.height * lw / logo.width) + 10; }
+    }
+    const lh = l => Math.max(22, 26 + 2 * l.g);
+    const H = Math.ceil((lg + lines.reduce((s, l) => s + lh(l), 0) + 40) / 8) * 8;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
+    let y = 0;
+    if (logo) { x.drawImage(logo, (W - lw) / 2, 4, lw, lg - 10); y = lg; }
+    lines.forEach(l => {
+      const h = lh(l);
+      x.font = `${l.b ? 700 : 400} 20px "Courier Prime","Courier New",monospace`;
+      x.fillText(l.t, 0, y + h / 2); y += h;
+    });
+    window.__lastCanvas = cv;
+    const d = x.getImageData(0, 0, W, H).data, bw = W / 8, out = [B(0x1B, 0x40)];
+    for (let r0 = 0; r0 < H; r0 += 128) {
+      const rh = Math.min(128, H - r0), buf = new Uint8Array(bw * rh);
+      for (let r = 0; r < rh; r++) for (let c = 0; c < W; c++) {
+        const i = ((r0 + r) * W + c) * 4;
+        if (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 150) buf[r * bw + (c >> 3)] |= 0x80 >> (c & 7);
+      }
+      out.push(B(0x1D, 0x76, 0x30, 0, bw & 255, bw >> 8, rh & 255, rh >> 8), buf);
+    }
+    out.push(B(0x1B, 0x64, 4, 0x1D, 0x56, 0x42, 0));
+    return cat(out);
+  }
+  const buildBytes = () => getMode() === 'image' ? imageBytes() : Promise.resolve(textBytes());
+
+  /* ---------- Bluetooth ---------- */
+  async function attach(dev) {
+    let srv, err;
+    for (let i = 0; i < 3; i++) { try { srv = await dev.gatt.connect(); break; } catch (e) { err = e; await sleep(600); } }
+    if (!srv) throw err;
+    let ch = null;
+    for (const s of await srv.getPrimaryServices()) {
+      try {
+        const cs = await s.getCharacteristics();
+        ch = cs.find(c => c.properties.writeWithoutResponse) || cs.find(c => c.properties.write);
+        if (ch) break;
+      } catch (e) {}
+    }
+    if (!ch) throw new Error('NO_BLE_WRITE');
+    printerState.type = 'bluetooth'; printerState.btDevice = dev; printerState.btCharacteristic = ch; printerState.chunk = 0;
+    if (!dev._hooked) {
+      dev._hooked = true;
+      dev.addEventListener('gattserverdisconnected', () => {
+        if (printerState.btDevice === dev) { printerState.btCharacteristic = null; updatePrinterStatusUI(false, 'Terputus (otomatis tersambung lagi saat cetak)'); }
+      });
+    }
+    updatePrinterStatusUI(true, 'BT: ' + (dev.name || 'Printer'));
+    return ch;
+  }
+  async function ensureBt() {
+    const d = printerState.btDevice;
+    if (!d) throw new Error('Printer belum dipasangkan');
+    if (d.gatt.connected && printerState.btCharacteristic) return;
+    showToast('Menyambung ulang printer...', 'info');
+    await attach(d);
+  }
+  async function sendBt(data) {
+    const ch = printerState.btCharacteristic, nr = ch.properties.writeWithoutResponse;
+    let size = printerState.chunk || (nr ? 180 : 100), i = 0, fail = 0;
+    while (i < data.length) {
+      const s = data.slice(i, i + size);
+      try {
+        if (nr) await ch.writeValueWithoutResponse(s); else await ch.writeValue(s);
+        i += s.length; await sleep(size > 60 ? 20 : 30);
+      } catch (e) {
+        if (++fail > 12) throw e;
+        size = size > 100 ? 100 : 20; printerState.chunk = size; await sleep(120);
+      }
+    }
+  }
+  async function dispatch(data) {
+    const type = printerState.type;
+    if (type === 'bluetooth') { await ensureBt(); await sendBt(data); }
+    else if (type === 'usb' && printerState.usbDevice) await printerState.usbDevice.transferOut(printerState.usbEndpoint, data);
+    else if (type === 'serial' && printerState.serialPort && printerState.serialPort.writable) {
+      const w = printerState.serialPort.writable.getWriter();
+      try { await w.write(data); } finally { w.releaseLock(); }
+    } else if (type === 'wifi' && printerState.wifiIp) {
+      const u = /^https?:\/\//i.test(printerState.wifiIp) ? printerState.wifiIp : `http://${printerState.wifiIp}:${printerState.wifiPort || '9100'}/print`;
+      await fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/octet-stream' }, body: data });
+    } else throw new Error('Printer belum terhubung');
+  }
+
+  /* ---------- Dialog Cetak ---------- */
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua), hasBT = !!navigator.bluetooth;
+  const METHODS = [
+    { id: 'bt', name: '📶 Bluetooth langsung', show: () => hasBT },
+    { id: 'rawbt', name: '🅡 Lewat aplikasi RawBT (Android)', show: () => isAndroid },
+    { id: 'share', name: '📲 Bagikan ke aplikasi printer', show: () => true },
+    { id: 'browser', name: '📄 Cetak biasa / AirPrint', show: () => true }
+  ];
+  let method = null;
+  const btReady = () => printerState.type === 'bluetooth' && !!printerState.btDevice;
+
+  function setMsg(h) { const m = $('pr-msg'); m.innerHTML = h; m.classList.toggle('hidden', !h); }
+  function handleErr(e) {
+    if (e && e.name === 'NotFoundError') { setMsg(''); return; }
+    if (e && e.message === 'NO_BLE_WRITE') { setMsg('Printer terhubung tetapi tidak membuka jalur BLE (jenis Bluetooth klasik/SPP). Pilih cara <b>Lewat aplikasi RawBT</b> (Android) atau <b>Bagikan ke aplikasi printer</b>.'); return; }
+    setMsg('Gagal menyambung: ' + escapeHTML((e && e.message) || e) + '. Dekatkan HP ke printer, matikan-nyalakan printer, lalu coba lagi.');
+  }
+  function scaledCanvas() {
+    const c = window.__lastCanvas, s = document.createElement('canvas');
+    s.width = c.width * 2; s.height = c.height * 2;
+    const x = s.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, s.width, s.height);
+    return s;
+  }
+  const toBlob = () => new Promise(r => scaledCanvas().toBlob(r, 'image/png'));
+  const mkFile = b => new File([b], 'struk-bbm-' + Date.now() + '.png', { type: 'image/png' });
+  async function makePreview() { await imageBytes(); $('pr-img').src = scaledCanvas().toDataURL('image/png'); }
+
+  async function refresh() {
+    $('pr-methods').innerHTML = METHODS.filter(m => m.show()).map(m =>
+      `<button type="button" data-m="${m.id}" class="w-full text-left px-3 py-2.5 rounded-xl border font-semibold ${m.id === method ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-300 hover:bg-slate-50'}">${m.name}</button>`).join('');
+    $('pr-methods').querySelectorAll('button').forEach(b => b.onclick = () => { method = b.dataset.m; setMsg(''); refresh(); });
+    $('pr-bt').classList.toggle('hidden', method !== 'bt');
+    $('pr-bt-status').textContent = btReady() ? '✅ Terhubung: ' + (printerState.btDevice.name || 'Printer') : 'Belum terhubung';
+    const ok = !!method && (method !== 'bt' || btReady());
+    $('pr-preview').classList.toggle('hidden', !ok);
+    const go = $('pr-go'); go.disabled = !ok; go.classList.toggle('opacity-40', !ok);
+    if (ok) { try { await makePreview(); } catch (e) {} }
+    $('pr-hint').textContent = isIOS
+      ? (hasBT ? '' : 'iPhone: Safari tidak punya Bluetooth langsung. Pilih “Bagikan ke aplikasi printer” (Thermer, RawBT, dsb.) atau pakai browser Bluefy.')
+      : 'Android: gunakan Chrome. Jika printer tidak bisa disambung langsung, pakai RawBT.';
+  }
+  async function listSaved() {
+    const box = $('pr-saved'); box.innerHTML = '';
+    if (!hasBT || !navigator.bluetooth.getDevices) return;
+    try {
+      const ds = await navigator.bluetooth.getDevices(); if (!ds.length) return;
+      box.innerHTML = '<div class="font-bold">Printer yang pernah dipasangkan</div>' + ds.map((d, i) =>
+        `<button type="button" data-i="${i}" class="w-full text-left px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 font-semibold">🖨️ ${escapeHTML(d.name || d.id)}</button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = async () => {
+        try { setMsg(''); await attach(ds[b.dataset.i]); showToast('Printer terhubung!', 'success'); refresh(); } catch (e) { handleErr(e); }
+      });
+    } catch (e) {}
+  }
+  window.prPair = async function () {
+    try {
+      setMsg('');
+      const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES });
+      showToast('Menyambung ke ' + (dev.name || 'printer') + '...', 'info');
+      await attach(dev); showToast('Printer terhubung!', 'success');
+    } catch (e) { handleErr(e); }
+    refresh();
+  };
+  window.prSave = async function () {
+    try {
+      await makePreview(); const blob = await toBlob(), f = mkFile(blob);
+      if (isIOS && navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Struk BBM' });
+        showToast('Pilih “Simpan Gambar” agar masuk ke Foto.', 'success'); return;
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      showToast('Gambar tersimpan. Cek Galeri / folder Unduhan.', 'success');
+    } catch (e) { if (!(e && e.name === 'AbortError')) showToast('Gagal menyimpan gambar.', 'error'); }
+  };
+  window.prGo = async function () {
+    const btn = $('pr-go'); btn.disabled = true;
+    try {
+      if (method === 'bt') {
+        showToast('Mengirim struk ke printer...', 'info');
+        await dispatch(await buildBytes()); showToast('Struk terkirim ke printer.', 'success');
+      } else if (method === 'rawbt') {
+        const d = textBytes(); let s = '';
+        for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
+        location.href = 'rawbt:base64,' + btoa(s);
+      } else if (method === 'share') {
+        await makePreview(); const f = mkFile(await toBlob());
+        if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'Struk BBM' });
+        else if (navigator.share) await navigator.share({ title: 'Struk BBM', text: buildLines().map(l => l.t).join('\n') });
+        else await window.prSave();
+      } else window.print();
+    } catch (e) { if (!(e && e.name === 'AbortError')) showToast('Gagal mencetak: ' + (e.message || e), 'error'); }
+    btn.disabled = false;
+  };
+  window.openPrintDialog = function () {
+    if (!method || !METHODS.find(m => m.id === method && m.show())) method = hasBT ? 'bt' : 'share';
+    $('pr-text').checked = getMode() === 'text';
+    setMsg(''); listSaved(); refresh();
+    const m = $('pr-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+  };
+  window.prClose = function () { const m = $('pr-modal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+  $('pr-text').onchange = e => { localStorage.setItem(MODE_KEY, e.target.checked ? 'text' : 'image'); };
+  window.printViaThermal = window.connectBluetoothPrinter = window.openPrintDialog;
+
+  /* ---------- @page mengikuti ukuran kertas ---------- */
+  const pageStyle = () => { $('page-style').textContent = `@page{size:${T().paperSize === '80mm' ? 80 : 58}mm auto;margin:0}`; };
+  const baseRender = window.renderReceipt;
+  window.renderReceipt = function () { baseRender(); pageStyle(); };
+  pageStyle();
+})();
+</script>
+
 </body>
 </html>
