@@ -1496,7 +1496,7 @@
 
   const S0 = { src: 'bbm', align: 'left', bold: false, img: null,
     text: (function () { try { return localStorage.getItem('struk_blank_text') || ''; } catch (e) { return ''; } })() };
-  const PAD = 32, LH = 26, TOP = 22, BOT = 30;
+  const PAD = 32, LH = 30, TOP = 22, BOT = 31;
   const loadImg = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
   const NOTFIELD = ['divider', 'spacer', 'heading', 'splitLine'];
 
@@ -1542,7 +1542,7 @@
     group(t.bodyFields, t.bodyAlign || 'left'); dash();
     group(t.paymentFields, t.paymentAlign || 'left'); dash();
     const fl = (t.footerLines || []).filter(x => x && String(x.text || '').trim());
-    if (fl.length) put(fl.map(x => String(x.text).trim()).join(' '), t.footerAlign || 'center', fl.some(x => x.bold));
+    if (fl.length) { L.push({ t: '' }); put(fl.map(x => String(x.text).trim()).join(' '), t.footerAlign || 'center', fl.some(x => x.bold)); }
     return L;
   }
 
@@ -1646,9 +1646,11 @@
     x.fillStyle = '#fff'; x.fillRect(0, 0, W + 2 * PAD, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
     let y = TOP;
     if (blk) { x.imageSmoothingEnabled = !!hd; x.drawImage(blk, PAD, y, W, bh); y += bh; }
+    x.font = '400 20px "Courier Prime","Courier New",monospace';
+    const capH = x.measureText('H').actualBoundingBoxAscent || 12, k = Math.max(1, Math.min(1.9, 16.5 / capH));
     lines.forEach(l => {
       x.font = `${l.b ? 700 : 400} 20px "Courier Prime","Courier New",monospace`;
-      x.save(); x.translate(PAD, y + LH / 2); x.scale(1, 1.2); x.fillText(l.t, 0, 0); x.restore(); y += LH;
+      x.save(); x.translate(PAD, y + LH / 2); x.scale(1, k); x.fillText(l.t, 0, 0); x.restore(); y += LH;
     });
     return cv;
   }
@@ -1898,7 +1900,6 @@
   function migrate(t) {
     const pf = t.paymentFields || [];
     const i8 = pf.findIndex(f => f.id === 'p8'), i9 = pf.findIndex(f => f.id === 'p9');
-    if (i8 >= 0 && i9 >= 0 && /^cash$/i.test(String(pf[i8].label).trim()) && !pf[i9].label) { pf[i9].label = pf[i8].label; pf.splice(i8, 1); }
     const sw = (arr, key, a, b) => (arr || []).forEach(x => { if (x && x[key] === a) x[key] = b; });
     sw(pf, 'label', 'Informasi Harga BBM (Rp/Liter)', 'Informasi Harga BBM (RP/Liter)');
     sw(t.footerLines, 'text', 'Pemerintah sebesar Rp 0', 'Pemerintah Sebesar Rp. 0');
@@ -1911,14 +1912,11 @@
       if (mm) { b4.value = mm[1]; b4.unit = mm[2].trim(); } else b4.unit = 'Liter';
     }
     const pfl = t.paymentFields || [];
-    if (!t.cashSpacers) {
-      const k9 = pfl.findIndex(f => f.id === 'p9');
-      if (k9 >= 0) {
-        if (!(k9 > 0 && pfl[k9 - 1].rowType === 'spacer')) pfl.splice(k9, 0, { id: 'ps1', rowType: 'spacer', label: '', value: '', visible: true });
-        const k9b = pfl.findIndex(f => f.id === 'p9');
-        if (!(pfl[k9b + 1] && pfl[k9b + 1].rowType === 'spacer')) pfl.splice(k9b + 1, 0, { id: 'ps2', rowType: 'spacer', label: '', value: '', visible: true });
-      }
-      t.cashSpacers = true;
+    for (let z = pfl.length - 1; z >= 0; z--) if (pfl[z].id === 'ps1' || pfl[z].id === 'ps2') pfl.splice(z, 1);
+    const k9 = pfl.findIndex(f => f.id === 'p9');
+    if (k9 >= 0 && /^cash$/i.test(String(pfl[k9].label || '').trim())) {
+      const lab = pfl[k9].label; pfl[k9].label = '';
+      pfl.splice(k9, 0, { id: 'p8', rowType: 'heading', label: lab, value: '', visible: true, bold: false, offset: 0, rowGap: 0 });
     }
     return t;
   }
