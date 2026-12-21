@@ -278,6 +278,7 @@
         <p class="text-xs text-slate-500 mb-4">
           Isi label dan nilai pada kolom di bawah.</p>
         <label class="inline-flex items-center gap-2 mb-4 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 cursor-pointer"><input type="checkbox" id="chk-autocalc" checked onchange="toggleAutoCalc(this.checked)" class="rounded text-emerald-600"><span>Hitung total otomatis (Volume × Harga per liter)</span></label>
+        <label class="inline-flex items-center gap-2 mb-4 ml-2 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 cursor-pointer"><input type="checkbox" id="chk-aligncolon" checked onchange="toggleAlignColon(this.checked)" class="rounded text-blue-600"><span>Titik dua rata (seperti struk asli)</span></label>
         <p class="hidden">
         </p>
 
@@ -307,6 +308,7 @@
               </div>
           </div>
           <div id="body-fields-editor" class="space-y-2"></div>
+          <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]" data-add="body"><button type="button" data-k="field" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Isian</button><button type="button" data-k="heading" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Judul</button><button type="button" data-k="split" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Kiri-Kanan</button><button type="button" data-k="divider" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Garis putus-putus</button><button type="button" data-k="spacer" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Baris kosong</button></div>
         </div>
 
         <!-- Sub-bagian B: Pembayaran & Harga -->
@@ -317,6 +319,7 @@
               </div>
           </div>
           <div id="payment-fields-editor" class="space-y-2"></div>
+          <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]" data-add="payment"><button type="button" data-k="field" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Isian</button><button type="button" data-k="heading" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Judul</button><button type="button" data-k="split" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Kiri-Kanan</button><button type="button" data-k="divider" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Garis putus-putus</button><button type="button" data-k="spacer" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold">+ Baris kosong</button></div>
         </div>
       </section>
 
@@ -1216,10 +1219,10 @@
       if (!container) return;
       const list = groupName === 'body' ? appState.template.bodyFields : appState.template.paymentFields;
       container.innerHTML = list.map((f, idx) => {
-        if (f.rowType === 'divider') {
+        if (f.rowType === 'divider' || f.rowType === 'spacer') {
           return `
             <div class="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-lg px-2.5 py-1">
-              <span>--- Garis Pemisah ---</span>
+              <span>${f.rowType === 'spacer' ? '(baris kosong)' : '--- garis putus-putus ---'}</span>
               
             </div>
           `;
@@ -1304,6 +1307,7 @@
             ? `style="${totalShift !== 0 ? `margin-left: ${totalShift}ch;` : ''}${gapPx !== 0 ? ` margin-top: ${gapPx}px; margin-bottom: ${gapPx}px;` : ''}"`
             : '';
 
+          if (field.rowType === 'spacer') { return '<div style="height:1.25em"></div>'; }
           if (field.rowType === 'divider') {
             return `<div ${gapPx !== 0 ? `style="margin-top: ${gapPx}px; margin-bottom: ${gapPx}px;"` : ''} class="receipt-divider"></div>`;
           }
@@ -1363,10 +1367,8 @@
         <div class="mb-1.5">${headerHtml}</div>
 
         <div ${topMetaShiftStyle} class="${topMetaAlignClass} mb-1">
-          <div class="receipt-row-split"><span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('shiftLabel', this.innerText)">${escapeHTML(m.shiftLabel)}</span> <span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('shiftVal', this.innerText)">${escapeHTML(m.shiftVal)}</span></span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('transLabel', this.innerText)">${escapeHTML(m.transLabel)}</span></div>
-          <div class="receipt-row-split"><span></span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('transVal', this.innerText)">${escapeHTML(m.transVal)}</span></div>
-          <div class="receipt-row-split"><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('timeLabel', this.innerText)">${escapeHTML(m.timeLabel)}</span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('clockVal', this.innerText)">${escapeHTML(m.clockVal)}</span></div>
-          <div class="receipt-row-split"><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('dateVal', this.innerText)">${escapeHTML(m.dateVal)}</span><span></span></div>
+          <div class="receipt-row-split"><span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('shiftLabel', this.innerText)">${escapeHTML(m.shiftLabel)}</span> <span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('shiftVal', this.innerText)">${escapeHTML(m.shiftVal)}</span></span><span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('transLabel', this.innerText)">${escapeHTML(m.transLabel)}</span> <span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('transVal', this.innerText)">${escapeHTML(m.transVal)}</span></span></div>
+          <div class="receipt-row-split"><span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('timeLabel', this.innerText)">${escapeHTML(m.timeLabel)}</span> <span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('dateVal', this.innerText)">${escapeHTML(m.dateVal)}</span></span><span class="editable-receipt-node" contenteditable="true" onblur="onInlineEditMeta('clockVal', this.innerText)">${escapeHTML(m.clockVal)}</span></div>
         </div>
 
         <div class="receipt-divider"></div>
@@ -1408,6 +1410,7 @@
 <style id="patch-css">
   @media print{ #pr-modal{display:none!important} body>*:not(#pr-printimg){display:none!important} #pr-printimg{display:block!important} #pr-printimg img{width:100%;display:block} }
   #pr-printimg{display:none}
+  .drag-del{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-weight:700;line-height:1;border:0;cursor:pointer}
   .drag-grip{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:22px;text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:18px;line-height:1;color:#64748b}
   .drag-row{background:#dbeafe!important;box-shadow:0 4px 12px rgba(15,23,42,.25);z-index:5}
   #receipt-paper .receipt-row>span.inline-block{width:auto!important;margin-right:1ch}
@@ -1493,18 +1496,19 @@
 
   const S0 = { src: 'bbm', align: 'left', bold: false, img: null,
     text: (function () { try { return localStorage.getItem('struk_blank_text') || ''; } catch (e) { return ''; } })() };
-  const PAD = 24;
+  const PAD = 32, LH = 26, TOP = 22, BOT = 30;
   const loadImg = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });
+  const NOTFIELD = ['divider', 'spacer', 'heading', 'splitLine'];
 
   function buildLines(cols) {
     const t = T(), m = t.topMeta || {}, w = cols || (t.paperSize === '80mm' ? 48 : 32), L = [];
     const pad = (s, al) => al === 'center' ? ' '.repeat(Math.max(0, Math.floor((w - s.length) / 2))) + s
       : al === 'right' ? ' '.repeat(Math.max(0, w - s.length)) + s : s;
-    const put = (s, al, b, big) => wrap(asc(s), w).forEach(x => L.push({ t: pad(x, al), b: !!b, big: !!big }));
+    const put = (s, al, b) => wrap(asc(s), w).forEach(x => L.push({ t: pad(x, al), b: !!b }));
     const split = (a, c) => { a = asc(a); c = asc(c); return a + ' '.repeat(Math.max(1, w - a.length - c.length)) + c; };
-    const row = (a, c, b, big) => {
-      if (asc(a).length + asc(c).length + 1 > w) { put(a, 'left', b, big); put(c, 'right', b, big); }
-      else L.push({ t: split(a, c), b: !!b, big: !!big });
+    const row = (a, c, b) => {
+      if (asc(a).length + asc(c).length + 1 > w) { put(a, 'left', b); put(c, 'right', b); }
+      else L.push({ t: split(a, c), b: !!b });
     };
     const dash = () => L.push({ t: '-'.repeat(w) });
     if (S0.src === 'blank') {
@@ -1513,22 +1517,32 @@
       return L;
     }
     (t.headerLines || []).forEach(x => put(x.text, t.headerAlign || 'center', x.bold));
-    const sh = `${m.shiftLabel || ''} ${m.shiftVal || ''}`.trim();
-    L.push({ t: split(sh, String(m.transLabel || '').trim()) });
-    L.push({ t: pad(asc(m.transVal || ''), 'right') });
-    L.push({ t: split(String(m.timeLabel || '').trim(), m.clockVal || '') });
-    L.push({ t: asc(m.dateVal || '') });
+    row(`${m.shiftLabel || ''} ${m.shiftVal || ''}`.trim(), `${m.transLabel || ''} ${m.transVal || ''}`.trim());
+    row(`${m.timeLabel || ''} ${m.dateVal || ''}`.trim(), String(m.clockVal || ''));
     dash();
-    const group = (list, al) => (list || []).filter(f => f && f.visible).forEach(f => {
-      if (f.rowType === 'divider') return dash();
-      if (f.rowType === 'heading') return put(f.label, al, f.bold);
-      if (f.rowType === 'splitLine') return row(f.label || '', f.value || '', f.bold, false);
-      put(`${f.label || ''} ${f.separator || ':'} ${f.value || ''}${f.unit ? ' ' + f.unit : ''}`, al, f.bold);
-    });
+    const ac = t.alignColon !== false;
+    const group = (list, al) => {
+      const items = (list || []).filter(f => f && f.visible), lw = items.map(() => 0);
+      for (let i = 0; i < items.length;) {
+        if (NOTFIELD.indexOf(items[i].rowType) >= 0) { i++; continue; }
+        let j = i, mx = 0;
+        while (j < items.length && NOTFIELD.indexOf(items[j].rowType) < 0) { mx = Math.max(mx, asc(items[j].label || '').length); j++; }
+        for (let k = i; k < j; k++) lw[k] = Math.min(mx, Math.floor(w * 0.6));
+        i = j;
+      }
+      items.forEach((f, i) => {
+        if (f.rowType === 'divider') return dash();
+        if (f.rowType === 'spacer') return L.push({ t: '' });
+        if (f.rowType === 'heading') return put(f.label, al, f.bold);
+        if (f.rowType === 'splitLine') return row(f.label || '', f.value || '', f.bold);
+        const lbl = ac ? asc(f.label || '').padEnd(lw[i]) : asc(f.label || '');
+        put(`${lbl} ${f.separator || ':'} ${f.value || ''}${f.unit ? ' ' + f.unit : ''}`, al, f.bold);
+      });
+    };
     group(t.bodyFields, t.bodyAlign || 'left'); dash();
     group(t.paymentFields, t.paymentAlign || 'left'); dash();
-    const ft = (t.footerLines || []).map(x => x.text || '').join(' ').replace(/\s+/g, ' ').trim();
-    if (ft) put(ft, t.footerAlign || 'center', t.footerLines[0] && t.footerLines[0].bold);
+    const fl = (t.footerLines || []).filter(x => x && String(x.text || '').trim());
+    if (fl.length) put(fl.map(x => String(x.text).trim()).join(' '), t.footerAlign || 'center', fl.some(x => x.bold));
     return L;
   }
 
@@ -1549,21 +1563,24 @@
     return cat(out);
   }
 
-  async function renderLogo(W) {
-    const t = T(); if (!t.showLogo) return null;
+  // q = skala resolusi (1 = ukuran printer, >1 = HD untuk gambar hasil/galeri)
+  async function renderLogo(W, q) {
+    q = q || 1; const t = T(); if (!t.showLogo) return null;
     const lw = Math.min(W, Math.round((t.logoWidth || 140) * 1.3)), c = document.createElement('canvas');
     if (t.customLogoDataUrl) {
       const im = await loadImg(t.customLogoDataUrl); if (!im) return null;
-      const hh = Math.round(im.height * lw / im.width); c.width = W; c.height = hh + 16;
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.drawImage(im, (W - lw) / 2, 8, lw, hh);
+      const hh = Math.round(im.height * lw / im.width); c.width = W * q; c.height = (hh + 16) * q;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(im, (W - lw) / 2 * q, 8 * q, lw * q, hh * q);
       return c;
     }
     const fsz = 26, u = fsz * 1.5 / 30, fam = '"Inter", Arial, Helvetica, sans-serif';
     const probe = document.createElement('canvas').getContext('2d'); probe.font = `800 ${fsz}px ${fam}`;
     const total = 36 * u + 10 + probe.measureText('PERTAMINA').width, f = lw / total, hh = Math.ceil(30 * u * f) + 16;
-    c.width = W; c.height = hh;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, hh); x.fillStyle = '#000';
-    x.translate((W - lw) / 2, 8); x.scale(f, f);
+    c.width = W * q; c.height = hh * q;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+    x.scale(q, q); x.translate((W - lw) / 2, 8); x.scale(f, f);
     x.save(); x.scale(u, u);
     ['M18 1L9 16H17L22 7L18 1Z', 'M23 9L14 24H22L28 14L23 9Z', 'M8 18L2 28H11L15 21L8 18Z'].forEach(p => x.fill(new Path2D(p)));
     x.restore();
@@ -1571,59 +1588,77 @@
     return c;
   }
 
-  // Gambar unggahan: diubah ke hitam-putih (dithering) agar jelas di kertas thermal
-  async function renderUpload(W) {
-    if (!S0.img) return null;
+  // Foto/gambar: perbaiki kontras otomatis; q=1 -> hitam-putih (dithering) untuk printer, q>1 -> abu-abu halus (HD)
+  async function renderUpload(W, q) {
+    if (!S0.img) return null; q = q || 1;
     const im = S0.img, hh = Math.min(3000, Math.max(8, Math.round(im.height * W / im.width)));
-    const c = document.createElement('canvas'); c.width = W; c.height = hh;
-    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, hh); x.drawImage(im, 0, 0, W, hh);
-    const id = x.getImageData(0, 0, W, hh), d = id.data, g = new Float32Array(W * hh);
-    for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
-    for (let y = 0; y < hh; y++) for (let xx = 0; xx < W; xx++) {
-      const i = y * W + xx, o = g[i], n = o < 128 ? 0 : 255, e = o - n; g[i] = n;
-      if (xx + 1 < W) g[i + 1] += e * 7 / 16;
-      if (y + 1 < hh) { if (xx > 0) g[i + W - 1] += e * 3 / 16; g[i + W] += e * 5 / 16; if (xx + 1 < W) g[i + W + 1] += e / 16; }
+    const cw = W * q, ch = hh * q, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cw, ch);
+    const id = x.getImageData(0, 0, cw, ch), d = id.data, n = cw * ch, g = new Float32Array(n), hist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) { const v = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; g[i] = v; hist[Math.min(255, v | 0)]++; }
+    let acc = 0, lo = 0, hi = 255; const cut = n * 0.02;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > cut) { lo = v; break; } }
+    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cut) { hi = v; break; } }
+    const sc = hi > lo + 8 ? 255 / (hi - lo) : 1;
+    for (let i = 0; i < n; i++) g[i] = Math.max(0, Math.min(255, (g[i] - lo) * sc));
+    if (q > 1) {
+      for (let i = 0; i < n; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = g[i]; d[i * 4 + 3] = 255; }
+      x.putImageData(id, 0, 0); return c;
     }
-    for (let i = 0; i < g.length; i++) { const v = g[i] > 127 ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+    const s = new Float32Array(n);
+    for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++) {
+      const i = yy * cw + xx;
+      s[i] = (yy === 0 || xx === 0 || yy === ch - 1 || xx === cw - 1) ? g[i]
+        : g[i] * 0.5 + (5 * g[i] - g[i - 1] - g[i + 1] - g[i - cw] - g[i + cw]) * 0.5;
+    }
+    for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++) {
+      const i = yy * cw + xx, o = s[i], nv = o < 128 ? 0 : 255, e = o - nv; s[i] = nv;
+      if (xx + 1 < cw) s[i + 1] += e * 7 / 16;
+      if (yy + 1 < ch) { if (xx > 0) s[i + cw - 1] += e * 3 / 16; s[i + cw] += e * 5 / 16; if (xx + 1 < cw) s[i + cw + 1] += e / 16; }
+    }
+    for (let i = 0; i < n; i++) { const v = s[i] > 127 ? 255 : 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
     x.putImageData(id, 0, 0);
     return c;
   }
-  const topBlock = W => S0.src === 'bbm' ? renderLogo(W) : S0.src === 'blank' ? renderUpload(W) : Promise.resolve(null);
+  const topBlock = (W, q) => S0.src === 'bbm' ? renderLogo(W, q) : S0.src === 'blank' ? renderUpload(W, q) : Promise.resolve(null);
 
-  // Mode teks: huruf bawaan printer (font A, 32/48 kolom, tanpa margin tambahan) + logo/gambar raster
+  // Mode teks: huruf bawaan printer (font A, 32/48 kolom) + logo/foto raster
   async function textBytes() {
     const t = T(), cols = t.paperSize === '80mm' ? 48 : 32, W = cols * 12, enc = new TextEncoder();
-    const c = [B(0x1B, 0x40, 0x1B, 0x74, 0, 0x1B, 0x4D, 0, 0x1B, 0x33, 30)];
-    const blk = await topBlock(W); if (blk) c.push(packRaster(blk, 0, W));
-    buildLines(cols).forEach(l => {
-      c.push(B(0x1B, 0x33, l.big ? 54 : 30, 0x1B, 0x45, l.b ? 1 : 0, 0x1D, 0x21, l.big ? 1 : 0), enc.encode(l.t.replace(/\s+$/, '') + '\n'));
-    });
-    c.push(B(0x1D, 0x21, 0, 0x1B, 0x45, 0, 0x1B, 0x32, 0x1B, 0x64, 2, 0x1D, 0x56, 0x42, 0));
+    const c = [B(0x1B, 0x40, 0x1B, 0x74, 0, 0x1B, 0x4D, 0, 0x1B, 0x33, LH)];
+    const blk = await topBlock(W, 1); if (blk) c.push(packRaster(blk, 0, W));
+    buildLines(cols).forEach(l => c.push(B(0x1B, 0x45, l.b ? 1 : 0), enc.encode(l.t.replace(/\s+$/, '') + '\n')));
+    c.push(B(0x1B, 0x45, 0, 0x1B, 0x32, 0x1B, 0x64, 2, 0x1D, 0x56, 0x42, 0));
     return cat(c);
   }
 
-  // Kanvas = tampilan persis hasil cetak (dipakai preview, galeri, dan mode gambar). S = skala
-  async function renderCanvas(S) {
+  // Kanvas = tampilan persis hasil cetak. S = skala; hd = logo/foto digambar resolusi tinggi (galeri/bagikan)
+  async function renderCanvas(S, hd) {
     const t = T(), cols = t.paperSize === '80mm' ? 48 : 32, W = cols * 12, lines = buildLines(cols);
     try { await document.fonts.load('20px "Courier Prime"'); await document.fonts.load('700 20px "Courier Prime"'); } catch (e) {}
-    const blk = await topBlock(W), lh = l => l.big ? 54 : 30, top = 24;
-    const H = top + (blk ? blk.height : 0) + lines.reduce((s, l) => s + lh(l), 0) + top;
+    const estH = lines.length * LH + 160 + (S0.src === 'blank' && S0.img ? Math.min(3000, Math.round(S0.img.height * W / S0.img.width)) : 0);
+    while (S > 1 && (W + 2 * PAD) * S * estH * S > 12e6) S--;
+    const q = hd ? S : 1, blk = await topBlock(W, q), bh = blk ? blk.height / q : 0;
+    const H = Math.round(TOP + bh + lines.length * LH + BOT);
     const cv = document.createElement('canvas'); cv.width = (W + 2 * PAD) * S; cv.height = H * S;
     const x = cv.getContext('2d'); x.scale(S, S);
     x.fillStyle = '#fff'; x.fillRect(0, 0, W + 2 * PAD, H); x.fillStyle = '#000'; x.textBaseline = 'middle';
-    let y = top; if (blk) { x.drawImage(blk, PAD, y); y += blk.height; }
+    let y = TOP;
+    if (blk) { x.imageSmoothingEnabled = !!hd; x.drawImage(blk, PAD, y, W, bh); y += bh; }
     lines.forEach(l => {
-      const hh = lh(l); x.font = `${l.b ? 700 : 400} 20px "Courier Prime","Courier New",monospace`;
-      x.save(); x.translate(PAD, y + hh / 2); if (l.big) x.scale(1, 2); x.fillText(l.t, 0, 0); x.restore(); y += hh;
+      x.font = `${l.b ? 700 : 400} 20px "Courier Prime","Courier New",monospace`;
+      x.save(); x.translate(PAD, y + LH / 2); x.scale(1, 1.2); x.fillText(l.t, 0, 0); x.restore(); y += LH;
     });
     return cv;
   }
 
   async function imageBytes() {
-    const W = (T().paperSize === '80mm' ? 48 : 32) * 12, cv = await renderCanvas(1);
+    const W = (T().paperSize === '80mm' ? 48 : 32) * 12, cv = await renderCanvas(1, false);
     return cat([B(0x1B, 0x40), packRaster(cv, PAD, W), B(0x1B, 0x64, 2, 0x1D, 0x56, 0x42, 0)]);
   }
   const buildBytes = () => getMode() === 'image' ? imageBytes() : textBytes();
+
 
 
   /* ---------- Bluetooth ---------- */
@@ -1704,9 +1739,9 @@
     if (e && e.message === 'NO_BLE_WRITE') { setMsg('Printer terhubung tetapi tidak membuka jalur BLE (kemungkinan jenis Bluetooth klasik/SPP, yang tidak bisa dipakai browser, terutama di iPhone). Pilih <b>Lewat aplikasi RawBT</b> (Android) atau <b>Bagikan ke aplikasi printer</b>.'); return; }
     setMsg('Gagal menyambung: ' + escapeHTML((e && e.message) || e) + '. Dekatkan HP ke printer, matikan-nyalakan printer, lalu coba lagi.');
   }
-  const toBlob = async () => { const c = await renderCanvas(2); return new Promise(r => c.toBlob(r, 'image/png')); };
+  const toBlob = async () => { const c = await renderCanvas(4, true); return new Promise(r => c.toBlob(r, 'image/png')); };
   const mkFile = b => new File([b], 'struk-bbm-' + Date.now() + '.png', { type: 'image/png' });
-  async function makePreview() { $('pr-img').src = (await renderCanvas(2)).toDataURL('image/png'); }
+  async function makePreview() { $('pr-img').src = (await renderCanvas(3, false)).toDataURL('image/png'); }
 
   async function refresh() {
     $('pr-methods').innerHTML = METHODS.filter(m => m.show()).map(m =>
@@ -1775,7 +1810,7 @@
         else if (navigator.share) await navigator.share({ title: 'Struk BBM', text: buildLines().map(l => l.t).join('\n') });
         else await window.prSave();
       } else {
-        const cv = await renderCanvas(2); let pi = $('pr-printimg');
+        const cv = await renderCanvas(3, true); let pi = $('pr-printimg');
         if (!pi) { pi = document.createElement('div'); pi.id = 'pr-printimg'; pi.innerHTML = '<img alt="">'; document.body.appendChild(pi); }
         pi.firstChild.src = cv.toDataURL('image/png'); await sleep(150); window.print();
       }
@@ -1875,6 +1910,16 @@
       const mm = String(b4.value || '').match(/^\s*([\d.,]+)\s*(\S.*)$/);
       if (mm) { b4.value = mm[1]; b4.unit = mm[2].trim(); } else b4.unit = 'Liter';
     }
+    const pfl = t.paymentFields || [];
+    if (!t.cashSpacers) {
+      const k9 = pfl.findIndex(f => f.id === 'p9');
+      if (k9 >= 0) {
+        if (!(k9 > 0 && pfl[k9 - 1].rowType === 'spacer')) pfl.splice(k9, 0, { id: 'ps1', rowType: 'spacer', label: '', value: '', visible: true });
+        const k9b = pfl.findIndex(f => f.id === 'p9');
+        if (!(pfl[k9b + 1] && pfl[k9b + 1].rowType === 'spacer')) pfl.splice(k9b + 1, 0, { id: 'ps2', rowType: 'spacer', label: '', value: '', visible: true });
+      }
+      t.cashSpacers = true;
+    }
     return t;
   }
   migrate(T());
@@ -1935,6 +1980,11 @@
     });
     sortable(c, () => group === 'body' ? T().bodyFields : T().paymentFields,
       () => { saveTemplate(false); renderReceipt(); window.renderFieldGroupEditor(group, id); });
+    [].slice.call(c.children).forEach((row, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Hapus baris'; b.className = 'drag-del';
+      b.onclick = () => { (group === 'body' ? T().bodyFields : T().paymentFields).splice(i, 1); saveTemplate(false); renderReceipt(); window.renderFieldGroupEditor(group, id); };
+      row.style.paddingRight = '30px'; row.appendChild(b);
+    });
   };
   window.renderLinesEditor = function (key, id) {
     if (key === 'footerLines') { footerPara(id); return; }
@@ -1944,10 +1994,41 @@
   ['header', 'footer'].forEach(k => window.renderLinesEditor(k + 'Lines', k + '-lines-editor'));
   window.renderFieldGroupEditor('body', 'body-fields-editor'); window.renderFieldGroupEditor('payment', 'payment-fields-editor');
 
+  /* ---------- Tambah baris, titik dua rata ---------- */
+  document.querySelectorAll('[data-add]').forEach(box => box.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const g = box.dataset.add, list = g === 'body' ? T().bodyFields : T().paymentFields, k = b.dataset.k;
+    const base = { id: g.charAt(0) + 'n' + Date.now(), visible: true, bold: false, offset: 0, rowGap: 0 };
+    const f = k === 'field' ? Object.assign(base, { rowType: 'field', label: 'Label', separator: ':', value: '' })
+      : k === 'heading' ? Object.assign(base, { rowType: 'heading', label: 'Judul', value: '' })
+      : k === 'split' ? Object.assign(base, { rowType: 'splitLine', label: 'Label', value: '' })
+      : k === 'divider' ? Object.assign(base, { rowType: 'divider', label: '', value: '' })
+      : Object.assign(base, { rowType: 'spacer', label: '', value: '' });
+    list.push(f); saveTemplate(false); renderReceipt();
+    window.renderFieldGroupEditor(g, g === 'body' ? 'body-fields-editor' : 'payment-fields-editor');
+    showToast('Baris ditambahkan di bagian bawah. Tarik ⠿ untuk memindahkan.', 'success');
+  }));
+  window.toggleAlignColon = function (on) { T().alignColon = !!on; saveTemplate(false); renderReceipt(); };
+  { const c2 = $('chk-aligncolon'); if (c2) c2.checked = T().alignColon !== false; }
+  function alignPreview() {
+    const p = $('receipt-paper'); if (!p) return;
+    const on = T().alignColon !== false, parents = [];
+    p.querySelectorAll('.receipt-row').forEach(r => { if (parents.indexOf(r.parentNode) < 0) parents.push(r.parentNode); });
+    parents.forEach(par => {
+      let run = [];
+      const flush = () => {
+        const mx = run.reduce((m, r) => Math.max(m, (r.firstElementChild.textContent || '').trim().length), 0);
+        run.forEach(r => { const s = r.firstElementChild; if (on && mx) s.style.setProperty('width', mx + 'ch', 'important'); else s.style.removeProperty('width'); });
+        run = [];
+      };
+      [].slice.call(par.children).forEach(ch => { if (ch.classList.contains('receipt-row')) run.push(ch); else flush(); });
+      flush();
+    });
+  }
+
   /* ---------- @page mengikuti ukuran kertas ---------- */
   const pageStyle = () => { $('page-style').textContent = `@page{size:${T().paperSize === '80mm' ? 80 : 58}mm auto;margin:0}`; };
   const baseRender = window.renderReceipt;
-  window.renderReceipt = function () { baseRender(); pageStyle(); };
+  window.renderReceipt = function () { baseRender(); alignPreview(); pageStyle(); };
   pageStyle();
 })();
 </script>
